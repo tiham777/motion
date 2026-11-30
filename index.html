@@ -639,25 +639,29 @@ window.motionLightPalette=apply;
 })();</script><style id="cal-today-calm-dark" data-px-th="D">html[data-theme="dark"]:not(#_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_) body #view-blocks-month .cal-day.today{background-color:rgb(2,2,2)!important;background-image:linear-gradient(165deg,rgba(255,255,255,.024) 0%,rgba(255,255,255,.004) 45%,rgba(0,0,0,.35) 100%)!important;border-color:rgba(255,255,255,.09)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 1px 2px rgba(0,0,0,.5)!important}html[data-theme="dark"]:not(#_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_) body #view-blocks-month .cal-day.today:not(.other-month) .cal-day-num{background:none!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:drop-shadow(0 0 4px rgba(255,255,255,.50)) drop-shadow(0 0 10px rgba(255,255,255,.20))!important;color:rgba(255,255,255,.80)!important;display:block!important;width:auto!important;height:auto!important;min-width:0!important;padding:0!important;margin:0 0 2px!important;font-size:inherit!important;font-weight:700!important;letter-spacing:-.02em!important;line-height:1!important}</style><style id="cal-today-calm-light" data-px-th="L">html[data-theme="light"]:not(#_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_) body #view-blocks-month .cal-day.today{background:none!important;background-color:rgb(255,255,255)!important;border-color:rgb(228,228,228)!important;border-radius:14px!important;box-shadow:none!important;filter:none!important}html[data-theme="light"]:not(#_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_ #_) body #view-blocks-month .cal-day.today:not(.other-month) .cal-day-num{background:none!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:drop-shadow(0 0 3px rgba(0,0,0,.38)) drop-shadow(0 0 8px rgba(0,0,0,.18))!important;color:rgb(52,52,52)!important;display:block!important;width:auto!important;height:auto!important;min-width:0!important;padding:0!important;margin:0 0 2px!important;font-size:inherit!important;font-weight:700!important;letter-spacing:-.02em!important;line-height:1!important}</style><script id="tab-flash-guard">(function(){
 "use strict";
 /* During boot the app marks the Planner tab active for a frame (default view render /
-   restore order) before the real view settles. Keep the highlighted topbar tab in
-   sync with data-view until the user interacts, so nothing flashes. */
-var H=document.documentElement,on=true;
-function end(){on=false}
-addEventListener("pointerdown",end,true);
-addEventListener("keydown",end,true);
-addEventListener("touchstart",end,true);
-setTimeout(end,3000);
+   restore order, plannerSync("blocks")) before the real view settles. Keep the topbar tab
+   highlight in sync with data-view: the observer repairs it in the same microtask, so
+   the wrong tab is never painted. */
+var H=document.documentElement;
+var MAP={dashboard:"tab-dashboard",focus:"tab-focus",tracker:"tab-tracker",notes:"tab-notes",assistant:"tab-assistant",office:"tab-office",business:"tab-business",rules:"tab-rules",tools:"tab-tools",aihub:"tab-aihub",sound:"tab-sound",settings:"tab-settings",blocks:"tab-blocks",tasks:"tab-blocks"};
 function fix(){
-  if(!on)return;
   var v=H.getAttribute("data-view")||"dashboard";
+  var want=MAP[v];
+  if(!want)return;
   var tabs=document.querySelectorAll(".tabs .tab-btn");
   for(var i=0;i<tabs.length;i++){
-    var b=tabs[i],id=b.id||"";
-    var should=(id==="tab-"+v)||(v==="tasks"&&id==="tab-blocks");
+    var b=tabs[i];
+    var should=(b.id===want);
     if(b.classList.contains("active")!==should)b.classList.toggle("active",should);
   }
 }
-try{new MutationObserver(fix).observe(H,{subtree:true,attributes:true,attributeFilter:["class"]})}catch(e){}
+function attachTabs(){
+  var T=document.querySelector(".tabs");
+  if(!T)return;
+  try{new MutationObserver(fix).observe(T,{subtree:true,attributes:true,attributeFilter:["class"]})}catch(e){}
+}
+attachTabs();
+if(document.readyState==="loading")addEventListener("DOMContentLoaded",attachTabs);
 try{new MutationObserver(fix).observe(H,{attributes:true,attributeFilter:["data-view"]})}catch(e){}
 addEventListener("DOMContentLoaded",fix);
 addEventListener("load",fix);
@@ -4455,7 +4459,7 @@ day();setInterval(day,30000);
     <button class="tab-btn" id="tab-sound" onclick="setView('sound',null)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> Sound</button>
     <button class="tab-btn" id="tab-settings" onclick="setView('settings',null)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</button>
   </div>
-  <div class="content blocks-list-active">
+    <div class="content blocks-list-active">
     
     <div id="view-dashboard" style="display:none">
       <div class="db-wrap" id="dbWrap"></div>
